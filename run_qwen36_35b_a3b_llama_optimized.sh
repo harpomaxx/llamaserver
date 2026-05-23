@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LLAMA_SERVER="/home/harpo/.unsloth/llama.cpp/build-cuda/bin/llama-server"
-HF_REPO="unsloth/Qwen3.6-35B-A3B-GGUF"
-HF_FILE="Qwen3.6-35B-A3B-UD-Q4_K_M.gguf"
+LLAMA_SERVER="${LLAMA_SERVER:-/home/harpo/.unsloth/llama.cpp/build-cuda/bin/llama-server}"
+HF_REPO="${HF_REPO:-unsloth/Qwen3.6-35B-A3B-MTP-GGUF}"
+HF_FILE="${HF_FILE:-Qwen3.6-35B-A3B-UD-Q4_K_M.gguf}"
 
 # TITAN V has 12 GB VRAM. Increase this if you hit CUDA OOM; decrease it if
 # you have VRAM headroom and want more MoE on GPU.
 N_CPU_MOE="${N_CPU_MOE:-30}"
 CTX_SIZE="${CTX_SIZE:-131072}"
 PORT="${PORT:-8081}"
+ENABLE_MTP="${ENABLE_MTP:-1}"
+SPEC_DRAFT_N_MAX="${SPEC_DRAFT_N_MAX:-2}"
+
+MTP_ARGS=()
+if [[ "$ENABLE_MTP" == "1" ]]; then
+  MTP_ARGS+=(--spec-type draft-mtp --spec-draft-n-max "$SPEC_DRAFT_N_MAX")
+fi
 
 exec "$LLAMA_SERVER" \
   -hf "$HF_REPO" \
@@ -32,6 +39,7 @@ exec "$LLAMA_SERVER" \
   --jinja \
   --chat-template-kwargs '{"preserve_thinking":true}' \
   --cache-reuse 512 \
+  "${MTP_ARGS[@]}" \
   -t 8 \
   -tb 16 \
   -b 4096 \
@@ -40,4 +48,4 @@ exec "$LLAMA_SERVER" \
   --mlock \
   --host 0.0.0.0 \
   --port "$PORT" \
-  -a "Qwen3.6-35B-A3B"
+  -a "Qwen3.6-35B-A3B-MTP"

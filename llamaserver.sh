@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SERVER_SCRIPT="$SCRIPT_DIR/run_qwen36_35b_a3b_llama_optimized.sh"
+SERVER_SCRIPT="${SERVER_SCRIPT:-$SCRIPT_DIR/llamaserver/run_qwen36_35b_a3b_llama_optimized.sh}"
 
 PORT="${PORT:-8081}"
 NGROK_URL="${NGROK_URL:-convergent-muhly-maryrose.ngrok-free.dev}"
@@ -28,6 +28,7 @@ Environment:
   PORT=$PORT
   NGROK_URL=$NGROK_URL
   STATE_DIR=$STATE_DIR
+  SERVER_SCRIPT=$SERVER_SCRIPT
 USAGE
 }
 
