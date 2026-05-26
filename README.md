@@ -43,11 +43,27 @@ Show recent logs:
 - State directory: `~/.cache/qwen36-manager`
 - Server log: `~/.cache/qwen36-manager/server.log`
 - ngrok log: `~/.cache/qwen36-manager/ngrok.log`
+- llama-server request timeout: `600` seconds (`SERVER_TIMEOUT`)
+- API key file: `~/.cache/qwen36-manager/llama-api-keys.txt` (`API_KEY_FILE`)
 
-You can override the port, ngrok URL, or state directory:
+Create the default key file with one bearer token per line:
 
 ```bash
-PORT=8081 NGROK_URL=convergent-muhly-maryrose.ngrok-free.dev ./llamaserver.sh start
+mkdir -p ~/.cache/qwen36-manager
+printf '%s\n' 'your-secret-token' > ~/.cache/qwen36-manager/llama-api-keys.txt
+chmod 600 ~/.cache/qwen36-manager/llama-api-keys.txt
+```
+
+Clients must send the configured token as:
+
+```http
+Authorization: Bearer your-secret-token
+```
+
+You can override the port, ngrok URL, state directory, llama-server timeout, or API key file:
+
+```bash
+PORT=8081 NGROK_URL=convergent-muhly-maryrose.ngrok-free.dev SERVER_TIMEOUT=900 API_KEY_FILE=~/.cache/qwen36-manager/llama-api-keys.txt ./llamaserver.sh start
 ```
 
 ## Requirements

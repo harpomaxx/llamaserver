@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SERVER_SCRIPT="${SERVER_SCRIPT:-$SCRIPT_DIR/llamaserver/run_qwen36_35b_a3b_llama_optimized.sh}"
+SERVER_SCRIPT="${SERVER_SCRIPT:-$SCRIPT_DIR/run_qwen36_35b_a3b_llama_optimized.sh}"
 
 PORT="${PORT:-8081}"
 NGROK_URL="${NGROK_URL:-convergent-muhly-maryrose.ngrok-free.dev}"
@@ -29,6 +29,8 @@ Environment:
   NGROK_URL=$NGROK_URL
   STATE_DIR=$STATE_DIR
   SERVER_SCRIPT=$SERVER_SCRIPT
+  SERVER_TIMEOUT=${SERVER_TIMEOUT:-600}  # llama-server --timeout seconds
+  API_KEY_FILE=${API_KEY_FILE:-$HOME/.cache/qwen36-manager/llama-api-keys.txt}
 USAGE
 }
 
@@ -119,7 +121,7 @@ start() {
   : >"$SERVER_LOG"
   : >"$NGROK_LOG"
 
-  start_process "llama-server" "$SERVER_PID_FILE" "$SERVER_LOG" env PORT="$PORT" "$SERVER_SCRIPT"
+  start_process "llama-server" "$SERVER_PID_FILE" "$SERVER_LOG" env PORT="$PORT" SERVER_TIMEOUT="${SERVER_TIMEOUT:-600}" API_KEY_FILE="${API_KEY_FILE:-$HOME/.cache/qwen36-manager/llama-api-keys.txt}" "$SERVER_SCRIPT"
   start_process "ngrok" "$NGROK_PID_FILE" "$NGROK_LOG" ngrok http "$PORT" --url="$NGROK_URL"
 
   status

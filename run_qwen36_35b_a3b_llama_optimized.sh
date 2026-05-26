@@ -2,7 +2,7 @@
 set -euo pipefail
 
 LLAMA_SERVER="${LLAMA_SERVER:-/home/harpo/.unsloth/llama.cpp/build-cuda/bin/llama-server}"
-HF_REPO="${HF_REPO:-unsloth/Qwen3.6-35B-A3B-MTP-GGUF}"
+HF_REPO="${HF_REPO:-unsloth/Qwen3.6-35B-A3B-GGUF}"
 HF_FILE="${HF_FILE:-Qwen3.6-35B-A3B-UD-Q4_K_M.gguf}"
 
 # TITAN V has 12 GB VRAM. Increase this if you hit CUDA OOM; decrease it if
@@ -10,12 +10,29 @@ HF_FILE="${HF_FILE:-Qwen3.6-35B-A3B-UD-Q4_K_M.gguf}"
 N_CPU_MOE="${N_CPU_MOE:-30}"
 CTX_SIZE="${CTX_SIZE:-131072}"
 PORT="${PORT:-8081}"
-ENABLE_MTP="${ENABLE_MTP:-1}"
+API_KEY_FILE="${API_KEY_FILE:-$HOME/.cache/qwen36-manager/llama-api-keys.txt}"
+# llama.cpp server request timeout in seconds. Large context compaction prompts
+# can spend several minutes in prompt processing before producing a token.
+SERVER_TIMEOUT="${SERVER_TIMEOUT:-600}"
+ENABLE_MTP="${ENABLE_MTP:-0}"
 SPEC_DRAFT_N_MAX="${SPEC_DRAFT_N_MAX:-2}"
+
+# Set to 1 to disable CUDA Graphs. This can reduce graph-related VRAM growth
+# or fragmentation on tight-memory GPUs, at the cost of some generation speed.
+export GGML_CUDA_DISABLE_GRAPHS="${GGML_CUDA_DISABLE_GRAPHS:-0}"
 
 MTP_ARGS=()
 if [[ "$ENABLE_MTP" == "1" ]]; then
   MTP_ARGS+=(--spec-type draft-mtp --spec-draft-n-max "$SPEC_DRAFT_N_MAX")
+fi
+
+API_KEY_ARGS=()
+if [[ -n "$API_KEY_FILE" ]]; then
+  if [[ ! -r "$API_KEY_FILE" ]]; then
+    printf 'API key file is not readable: %s\n' "$API_KEY_FILE" >&2
+    exit 1
+  fi
+  API_KEY_ARGS+=(--api-key-file "$API_KEY_FILE")
 fi
 
 exec "$LLAMA_SERVER" \
@@ -37,8 +54,9 @@ exec "$LLAMA_SERVER" \
   --reasoning-budget 8192 \
   --reasoning-budget-message "Okay, enough thinking no more waiting. Let's just jump to it." \
   --jinja \
-  --chat-template-kwargs '{"preserve_thinking":true}' \
+  --chat-template-kwargs '{"preserve_thinking":false}' \
   --cache-reuse 512 \
+  --no-mmproj \
   "${MTP_ARGS[@]}" \
   -t 8 \
   -tb 16 \
@@ -48,4 +66,7 @@ exec "$LLAMA_SERVER" \
   --mlock \
   --host 0.0.0.0 \
   --port "$PORT" \
-  -a "Qwen3.6-35B-A3B-MTP"
+  --timeout "$SERVER_TIMEOUT" \
+  "${API_KEY_ARGS[@]}" \
+  -a "Qwen3.6-35B-A3B" \
+  --verbose
